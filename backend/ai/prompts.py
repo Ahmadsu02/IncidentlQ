@@ -94,7 +94,14 @@ STRICT RULES:
   }
 ]
 """
-
+HYPOTHESES_SYSTEM_PROMPT_V2 = HYPOTHESES_SYSTEM_PROMPT + """
+ADDITIONAL INSTRUCTION FOR THIS VERSION:
+Before finalizing your confidence ratings, actively challenge the most obvious explanation.
+Ask yourself: "Is this hypothesis convincing merely because it's the most recently changed 
+variable, or does the evidence genuinely rule out alternatives?"
+Do not assign "High" confidence to any hypothesis unless you can also articulate at least 
+one piece of contradicting or unresolved evidence against it.
+"""
 def build_hypotheses_prompt(incident_data: dict) -> str:
     return f"""
 Here is the incident data:

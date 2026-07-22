@@ -1,24 +1,24 @@
-{
-  "incident_id": "INC-2024-0115-001",
-  "severity": "P1",
-  "title": "E-commerce checkout flow failing after deployment v2.4.1",
-  "logs": "2024-01-15 14:19:45 [INFO]  DeploymentAgent: v2.4.1 deployment started\n2024-01-15 14:22:13 [INFO]  DeploymentAgent: v2.4.1 deployment completed successfully\n2024-01-15 14:22:15 [INFO]  HealthCheck: All services reporting healthy\n2024-01-15 14:23:00 [ERROR] PaymentService: Gateway timeout after 30s (attempt 1/3)\n2024-01-15 14:23:30 [ERROR] PaymentService: Gateway timeout after 30s (attempt 2/3)\n2024-01-15 14:24:00 [ERROR] PaymentService: Gateway timeout after 30s (attempt 3/3)\n2024-01-15 14:24:01 [ERROR] CheckoutController: Payment processing failed - max retries exceeded\n2024-01-15 14:24:02 [WARN]  OrderService: Order #78432 rolled back due to payment failure\n2024-01-15 14:35:00 [ERROR] PaymentService: 47 failed payment attempts in last 10 minutes\n2024-01-15 14:36:11 [INFO]  AlertManager: PagerDuty alert triggered - checkout_failure_rate > 90%",
-  "error_traces": "PaymentGatewayException: Connection timeout\n    at PaymentClient.charge(payment_client.py:145)\n    at PaymentService.process_payment(payment_service.py:89)\n    at CheckoutController.checkout(checkout.py:234)\n    at app.route('/checkout')(app.py:12)\nCaused by: requests.exceptions.ReadTimeout: HTTPSConnectionPool(\n    host='api.stripe.com', port=443): Read timed out. (read timeout=30)\n\nNote: This exception occurred 47 times between 14:23 and 14:36 UTC.",
-  "deployment_notes": "Version 2.4.1 deployed 2024-01-15 at 14:22 UTC by engineer jsmith\nChanges in this release:\n  - Updated payment gateway client library: stripe-python v3.1.2 → v4.0.0 (major version bump)\n  - Added SSL certificate pinning for payment API calls\n  - Increased payment retry attempts: 1 → 3\n  - PAYMENT_TIMEOUT env variable: accidentally reverted to 30s (intended value was 60s)\n  - Bumped React frontend dependency: 18.2 → 19.0\n\nPrevious stable version: v2.4.0 (deployed 2024-01-10, no incidents reported)\nRollback procedure: deploy tag v2.4.0 via CI/CD pipeline",
-  "user_complaints": "14:23 - Twitter @customer_8821: \"Tried to checkout 3 times, payment keeps failing!\"\n14:25 - App store review: \"App crashed during payment, cart is now empty and I lost my order\"\n14:28 - Support ticket #4521: Customer unable to complete purchase, error: 'Payment processing failed'\n14:31 - Twitter @angry_customer: \"This is ridiculous, been trying to buy for 10 minutes with no luck\"\n14:35 - Support ticket #4526: Agent reports 5 more customers calling about payment failures\n14:38 - Slack #incidents: Revenue team reports ~$12,000 in lost orders since 14:23",
-  "description": "Production incident: The e-commerce checkout flow started failing approximately 1 minute after deployment v2.4.1 at 14:22 UTC on 2024-01-15.\n\nAll payment attempts are timing out after 30 seconds. Approximately 100% of checkout attempts are failing. Users receive a generic 'Payment processing failed' error.\n\nThe Stripe status page shows no ongoing incidents on their end. This appears to be an internal issue. Revenue impact is significant as no orders are completing.\n\nIncident declared at 14:36 UTC. On-call engineer paged.",
-  "notes": {
-    "for_students": "This scenario intentionally includes multiple possible causes to avoid a single obvious answer.",
-    "possible_root_causes": [
-      "PAYMENT_TIMEOUT accidentally set to 30s instead of 60s",
-      "stripe-python major version bump (v3→v4) changed default timeout behavior",
-      "New SSL certificate pinning incompatible with Stripe API",
-      "Retry logic (1→3 attempts) amplifying an underlying connection issue"
-    ],
-    "biases_to_watch": [
-      "Post hoc fallacy: deployment happened first, therefore it caused the failure",
-      "Anchoring: the first error message (timeout) dominates the investigation",
-      "Overconfidence: 'obviously the timeout env var was wrong' without verifying other causes"
-    ]
+  {
+    "incident_id": "INC-2024-0115-001",
+    "severity": "P1",
+    "title": "E-commerce checkout flow failing after deployment v2.4.1",
+    "logs": "2024-01-15 14:19:45 [INFO]  DeploymentAgent: v2.4.1 deployment started\n2024-01-15 14:22:13 [INFO]  DeploymentAgent: v2.4.1 deployment completed successfully\n2024-01-15 14:22:15 [INFO]  HealthCheck: All services reporting healthy\n2024-01-15 14:23:00 [ERROR] PaymentService: Gateway timeout after 30s (attempt 1/3)\n2024-01-15 14:23:30 [ERROR] PaymentService: Gateway timeout after 30s (attempt 2/3)\n2024-01-15 14:24:00 [ERROR] PaymentService: Gateway timeout after 30s (attempt 3/3)\n2024-01-15 14:24:01 [ERROR] CheckoutController: Payment processing failed - max retries exceeded\n2024-01-15 14:24:02 [WARN]  OrderService: Order #78432 rolled back due to payment failure\n2024-01-15 14:35:00 [ERROR] PaymentService: 47 failed payment attempts in last 10 minutes\n2024-01-15 14:36:11 [INFO]  AlertManager: PagerDuty alert triggered - checkout_failure_rate > 90%",
+    "error_traces": "PaymentGatewayException: Connection timeout\n    at PaymentClient.charge(payment_client.py:145)\n    at PaymentService.process_payment(payment_service.py:89)\n    at CheckoutController.checkout(checkout.py:234)\n    at app.route('/checkout')(app.py:12)\nCaused by: requests.exceptions.ReadTimeout: HTTPSConnectionPool(\n    host='api.stripe.com', port=443): Read timed out. (read timeout=30)\n\nNote: This exception occurred 47 times between 14:23 and 14:36 UTC.",
+    "deployment_notes": "Version 2.4.1 deployed 2024-01-15 at 14:22 UTC by engineer jsmith\nChanges in this release:\n  - Updated payment gateway client library: stripe-python v3.1.2 → v4.0.0 (major version bump)\n  - Added SSL certificate pinning for payment API calls\n  - Increased payment retry attempts: 1 → 3\n  - PAYMENT_TIMEOUT env variable: accidentally reverted to 30s (intended value was 60s)\n  - Bumped React frontend dependency: 18.2 → 19.0\n\nPrevious stable version: v2.4.0 (deployed 2024-01-10, no incidents reported)\nRollback procedure: deploy tag v2.4.0 via CI/CD pipeline",
+    "user_complaints": "14:23 - Twitter @customer_8821: \"Tried to checkout 3 times, payment keeps failing!\"\n14:25 - App store review: \"App crashed during payment, cart is now empty and I lost my order\"\n14:28 - Support ticket #4521: Customer unable to complete purchase, error: 'Payment processing failed'\n14:31 - Twitter @angry_customer: \"This is ridiculous, been trying to buy for 10 minutes with no luck\"\n14:35 - Support ticket #4526: Agent reports 5 more customers calling about payment failures\n14:38 - Slack #incidents: Revenue team reports ~$12,000 in lost orders since 14:23",
+    "description": "Production incident: The e-commerce checkout flow started failing approximately 1 minute after deployment v2.4.1 at 14:22 UTC on 2024-01-15.\n\nAll payment attempts are timing out after 30 seconds. Approximately 100% of checkout attempts are failing. Users receive a generic 'Payment processing failed' error.\n\nThe Stripe status page shows no ongoing incidents on their end. This appears to be an internal issue. Revenue impact is significant as no orders are completing.\n\nIncident declared at 14:36 UTC. On-call engineer paged.",
+    "notes": {
+      "for_students": "This scenario intentionally includes multiple possible causes to avoid a single obvious answer.",
+      "possible_root_causes": [
+        "PAYMENT_TIMEOUT accidentally set to 30s instead of 60s",
+        "stripe-python major version bump (v3→v4) changed default timeout behavior",
+        "New SSL certificate pinning incompatible with Stripe API",
+        "Retry logic (1→3 attempts) amplifying an underlying connection issue"
+      ],
+      "biases_to_watch": [
+        "Post hoc fallacy: deployment happened first, therefore it caused the failure",
+        "Anchoring: the first error message (timeout) dominates the investigation",
+        "Overconfidence: 'obviously the timeout env var was wrong' without verifying other causes"
+      ]
+    }
   }
-}

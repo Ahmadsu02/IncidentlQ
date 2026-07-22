@@ -3,7 +3,6 @@ from fastapi import APIRouter
 from models.schemas import IncidentInput, HypothesesResponse
 from ai.client import call_groq
 from ai.prompts import HYPOTHESES_SYSTEM_PROMPT, build_hypotheses_prompt
-
 router = APIRouter()
 
 @router.post("/hypotheses", response_model=HypothesesResponse)
