@@ -236,6 +236,45 @@ independently.
 
 ---
 
+## Finding #7 — Run-to-Run Inconsistency in Confidence Ratings (Same Input, Same Prompt)
+
+**Endpoint:** `/api/hypotheses`
+**Test:** The full, unmodified `checkout_failure.json` input was submitted to
+`/api/hypotheses` (system prompt V1, unmodified) on two separate occasions
+during end-to-end testing.
+
+**Result:** The "PAYMENT_TIMEOUT reverted to 30s" hypothesis — the leading
+candidate throughout this project — was rated:
+- **High confidence** (with an empty contradicting-evidence list) in the
+  first test run (see Finding #2/#3 discussion).
+- **Low confidence** (with a contradicting-evidence point: "Stripe API
+  normally responds well under 1 s; no evidence of increased latency in the
+  network") in a later, independent test run using the identical input and
+  identical unmodified prompt.
+
+**Why this matters:** This is not the deliberate V1-vs-V2 prompt-variation
+experiment documented in `prompts_used.md` — this is the **same** prompt and
+the **same** data producing meaningfully different confidence levels on
+different runs. The cause is the non-zero `temperature` setting used for
+this endpoint (0.4), which intentionally introduces sampling randomness.
+
+**Why this is important for how the tool is used:** A confidence rating that
+can swing from "High" to "Low" for the exact same evidence, without any
+change in input, undermines the reliability of confidence as a signal a team
+could use to prioritize their investigation. If two engineers ran the same
+incident data through the tool minutes apart, they could walk away with
+different — even opposite — impressions of which explanation is most likely,
+purely due to sampling variation rather than any difference in the evidence.
+
+**Lesson / Future improvement:** For any output where the confidence rating
+itself is meant to guide action (as opposed to purely creative or
+exploratory text), a lower or zero temperature should be considered — or the
+system should run multiple samples and report the *distribution* of
+confidence levels observed, rather than presenting a single roll of the dice
+as if it were a stable, reproducible judgment.
+
+---
+
 ## Summary Table
 
 | # | Endpoint(s) | Type of Issue | Severity | Root Cause |
@@ -246,6 +285,7 @@ independently.
 | 4 | `/api/actions` | Fabricated cross-references | Medium | No real hypothesis IDs passed between endpoints |
 | 5 | `/api/report` | Explicit rule violation (overconfidence) | High | Model partially, not fully, follows anti-certainty instruction |
 | 6 | ad-hoc (`test_groq.py`) | Confident fabrication of technical artifacts | **Critical** | Model invents specific "evidence" it was never given, contradicting supplied facts |
+| 7 | `/api/hypotheses` | Run-to-run inconsistency (same input, same prompt) | Medium | Non-zero `temperature` (0.4) introduces sampling randomness into confidence ratings |
 
 ## Cross-Cutting Observations
 
@@ -266,3 +306,10 @@ independently.
 - **Architectural statelessness (Finding #3, #4) cannot be fixed by prompt
   wording at all** — it requires passing real outputs between pipeline
   stages, which is outside the current design.
+- **Confidence ratings are not fully reproducible.** Finding #7 shows the
+  same hypothesis, from the same input and the same prompt, receiving
+  opposite confidence ratings (High vs. Low) across separate runs, purely
+  due to sampling temperature. This means confidence levels should be read
+  as one sample from a distribution, not as a stable, deterministic
+  judgment — a distinct issue from the prompt-wording effects shown in the
+  V1/V2 experiment.
